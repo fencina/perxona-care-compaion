@@ -105,6 +105,17 @@
                 </small>
               </span>
             </label>
+            <label class="source-option">
+              <input type="radio" name="source" value="mastra" id="source-mastra" />
+              <span>
+                <strong>Care Assistant</strong>
+                <small>The assistant-agent runs in your Mastra server. Perxona speaks its replies.</small>
+              </span>
+            </label>
+            <p id="source-mastra-hint" class="field-hint" hidden>
+              Set <code>MASTRA_BASE_URL=http://localhost:4111</code> in the Express
+              <code>.env</code>, restart Express, and run the Mastra sample.
+            </p>
             <p id="source-own-hint" class="field-hint" hidden>
               <code>LLM_API_KEY</code> is not set, so
               <code>/api/chat</code> returns <code>501</code>. Set it in

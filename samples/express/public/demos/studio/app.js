@@ -270,12 +270,13 @@ let chatHistory = [];
 /**
  * Which model answers. `"connect"` posts to the selected Connect chatbot;
  * `"own"` posts to /api/chat, which forwards to whatever LLM_API_KEY points at.
- * @type {"connect" | "own"}
+ * @type {"connect" | "own" | "mastra"}
  */
 let source = "connect";
 
 /** Whether LLM_API_KEY is configured — /api/chat 501s without it. */
 const ownLlmAvailable = Boolean(appConfig.chat);
+const mastraAvailable = Boolean(appConfig.mastra);
 /** ID of the currently selected chatbot, or null. */
 let activeBotId = null;
 /** Lightweight chatbot list from the last /api/chatbots call. */
@@ -1072,7 +1073,7 @@ function updateChatUI() {
   // ready, so the text conversation works independently of presenter state.
   chatContent.hidden = !ready;
   sourceLabel.textContent =
-    source === "connect" ? "Connect Chatbot" : "Your own LLM";
+    source === "connect" ? "Connect Chatbot" : source === "mastra" ? "Care Assistant" : "Your own LLM";
   syncChatControls();
 
   if (ready) {
@@ -1088,6 +1089,8 @@ function updateChatUI() {
     chatHintText.textContent = presenterReady
       ? `${verb} a chatbot to start chatting.`
       : `${verb} a chatbot to chat. Launch the presenter first to also hear the replies.`;
+  } else if (source === "mastra") {
+    chatHintText.textContent = "Set MASTRA_BASE_URL in .env and restart the Express server.";
   } else {
     // The only way to land here: the own-LLM source is selected but the server
     // reported chat: false. Say which variable, not just "unavailable".
@@ -1170,7 +1173,7 @@ chatForm.addEventListener("submit", async (e) => {
   presenter.setListening?.(false);
 
   const route =
-    source === "connect" ? `/api/chatbots/${activeBotId}/chat` : "/api/chat";
+    source === "connect" ? `/api/chatbots/${activeBotId}/chat` : source === "mastra" ? "/api/mastra/chat" : "/api/chat";
   appendDebug("cmd", `POST ${route}`);
   try {
     // Send only the last MAX_HISTORY_TURNS turns. Gemini (the LLM powering the
@@ -1201,6 +1204,12 @@ chatForm.addEventListener("submit", async (e) => {
             ? "The chatbot failed to generate a response."
             : `Unexpected response (status: ${res.status}).`;
       }
+    } else if (source === "mastra") {
+      const res = await request(route, {
+        method: "POST",
+        body: { messages: toOpenAiMessages(windowed) },
+      });
+      reply = res.reply_text;
     } else {
       // POST /api/chat → OpenAI-compatible { choices: [{ message: { content } }] }
       const res = await request(route, {
@@ -1302,7 +1311,7 @@ function setAwaitingReply(awaiting) {
  * path needs only a key the server already confirmed.
  */
 function canSend() {
-  return source === "connect" ? Boolean(activeBotId) : ownLlmAvailable;
+  return source === "connect" ? Boolean(activeBotId) : source === "mastra" ? mastraAvailable : ownLlmAvailable;
 }
 
 /**
@@ -1332,6 +1341,10 @@ if (!ownLlmAvailable) {
   sourceOwnRadio.disabled = true;
   sourceOwnHint.hidden = false;
 }
+
+const sourceMastraRadio = /** @type {HTMLInputElement} */ (document.getElementById("source-mastra"));
+sourceMastraRadio.disabled = !mastraAvailable;
+document.getElementById("source-mastra-hint").hidden = mastraAvailable;
 
 function syncChatControls() {
   const busy = isSpeaking || isAwaitingReply;

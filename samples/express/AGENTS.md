@@ -231,3 +231,12 @@ apart. A third, separate case — **no subscription record for the org at all** 
 way (see the `demos/embed/` bullet above). Top up or upgrade via
 **Subscription** in [Perxona Console](https://console.perxona.ai/asia) (use the region matching your account). See the full
 notice in [`README.md`](README.md#usage-and-subscription).
+
+### Mastra source
+
+Studio also offers **Care Assistant** when `/api/config` reports `mastra: true`.
+Set `MASTRA_BASE_URL` to the separate Mastra server origin to enable it.
+`POST /api/mastra/chat` validates bounded user/assistant history, calls
+`/api/agents/assistant-agent/generate`, and returns `{ reply_text }` from Mastra's `text`.
+No own-LLM system prompt is sent: the agent owns its instructions. Provider credentials
+stay in the Mastra sample. Replies use Studio's existing presenter lifecycle.

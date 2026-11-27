@@ -41,6 +41,7 @@ const PRESENTER_URL =
     : "https://cdn.perxona.ai/prod/connect/latest/widget/entry/presenter.js");
 const LLM_PROVIDER = (process.env.LLM_PROVIDER || "openai").toLowerCase();
 const LLM_API_KEY = process.env.LLM_API_KEY;
+const MASTRA_BASE_URL = process.env.MASTRA_BASE_URL?.replace(/\/+$/, "");
 const PRESENTER_TARGET = {
   avatarId: process.env.DEMO_FIXED_AVATAR_ID,
   sceneId: process.env.DEMO_FIXED_SCENE_ID,
@@ -644,6 +645,7 @@ app.get(
     res.json({
       mock: USE_MOCK,
       chat: Boolean(process.env.LLM_API_KEY),
+      mastra: Boolean(MASTRA_BASE_URL),
       presenterUrl: PRESENTER_URL,
       fixedTarget: target,
       chatbotId,
@@ -1095,6 +1097,43 @@ app.post(
     res.json(await api.chatWithChatbot(id, messages, CONNECT_SECRET_KEY));
   }),
 );
+
+// Mastra stays a separate server; only completed reply text crosses this adapter.
+app.post("/api/mastra/chat", async (req, res) => {
+  if (!MASTRA_BASE_URL) {
+    res.status(501).json({ error: "Set MASTRA_BASE_URL in .env and restart." });
+    return;
+  }
+  const messages = req.body?.messages;
+  if (!Array.isArray(messages) || messages.some((message) =>
+    !message || !["user", "assistant"].includes(message.role) ||
+    typeof message.content !== "string" || !message.content.trim())) {
+    res.status(400).json({ error: "Expected user/assistant messages with non-empty string content." });
+    return;
+  }
+  const invalid = chatPayloadError(messages);
+  if (invalid) {
+    res.status(400).json({ error: invalid });
+    return;
+  }
+  try {
+    const upstream = await fetch(`${MASTRA_BASE_URL}/api/agents/assistant-agent/generate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages }),
+      signal: AbortSignal.timeout(120_000),
+    });
+    if (!upstream.ok) throw new Error(`Mastra returned HTTP ${upstream.status}`);
+    const payload = await upstream.json();
+    if (typeof payload.text !== "string" || !payload.text.trim()) {
+      throw new Error("Mastra returned no reply text");
+    }
+    res.json({ reply_text: payload.text });
+  } catch (err) {
+    console.error(`POST /api/mastra/chat: ${err.message}`);
+    res.status(502).json({ error: "Mastra could not answer. Check the Mastra server and its provider configuration." });
+  }
+});
 
 // POST /api/chat
 // Request: { messages: [...] } (OpenAI chat format).

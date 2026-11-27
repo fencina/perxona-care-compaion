@@ -557,3 +557,23 @@ Once the happy path runs, make it yours:
 ## License
 
 Apache License 2.0 — see [`LICENSE`](../../LICENSE).
+
+## Mastra assistant in Studio
+
+Run `npm run dev` in `samples/mastra` after following that sample's setup instructions.
+In the Express `.env`, set `MASTRA_BASE_URL=http://localhost:4111` (the server origin,
+without `/api`), then restart Express. Open `/demos/studio/`, choose **Mastra Assistant**,
+select an avatar, scene and voice, and click **Launch** to enable spoken replies.
+Send a message: Express forwards the most recent 20 conversation turns to Mastra's
+`assistant-agent`; the returned text goes to `presenter.present()` with the existing
+thinking, speech and Stop controls. Text chat also works before launching the presenter.
+
+| Variable | Purpose |
+| --- | --- |
+| `MASTRA_BASE_URL` | Optional Mastra server origin; enables Studio's Mastra source. Provider keys belong in Mastra's `.env`. |
+
+`POST /api/mastra/chat` accepts `{ messages: [{ role, content }] }` and returns
+`{ reply_text }`. It returns 501 when unconfigured, 400 for invalid or oversized history,
+and 502 when Mastra fails or provides no reply text. Requests time out after 120 seconds.
+Like the other chat routes, it has no authentication and spends provider quota; run locally.
+The samples keep separate dependencies and configuration and communicate over HTTP.

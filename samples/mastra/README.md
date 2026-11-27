@@ -1,8 +1,7 @@
 # Mastra starter
 
 A standalone TypeScript agent based on the [Mastra getting-started guide](https://mastra.ai/docs).
-This is the agent backend for a future Perxona presenter integration. It currently runs in
-Mastra Studio and exposes Mastra's agent API; the presenter is not connected yet.
+It runs in Mastra Studio and exposes the agent API used by the Express Studio presenter integration.
 It has its own dependencies and does not require the Express sample or Perxona credentials.
 
 ## Getting started
@@ -53,13 +52,15 @@ No provider SDK import is needed.
 This starter has no tools or persistent conversation memory. When calling it outside Studio,
 send the conversation history with each request.
 
-## Connecting the presenter later
+## Connecting Express Studio
 
-Mastra owns reasoning and produces reply text. A future browser integration can send a message
-to this backend and pass the completed reply to `presenter.present(text)`.
-Start that browser UI from [`../express/public/demos/embed/`](../express/public/demos/embed/)
-and preserve its presenter bootstrap and audio-unlock flow. Keep provider credentials and the
-Perxona secret key server-side; the presenter uses the separate publishable key.
+Run this server on port 4111, then follow the
+[Express Studio setup](../express/README.md#mastra-assistant-in-studio).
+Set `MASTRA_BASE_URL=http://localhost:4111` in Express's `.env` and choose
+**Mastra Assistant** in Express Studio. Express sends conversation history to
+`POST /api/agents/assistant-agent/generate`; Studio passes the completed reply to
+`presenter.present(text)`. Launch the presenter with an avatar, scene and voice
+first to hear replies. Each sample keeps its own dependencies and credentials.
 
 Run this starter locally. Add authentication and usage limits before exposing an agent that
 spends your model provider quota to other users.

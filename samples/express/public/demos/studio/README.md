@@ -132,6 +132,7 @@ The **Model source** control in the sidebar decides who answers:
 | Source              | Route                         | Needs                            |
 | ------------------- | ----------------------------- | -------------------------------- |
 | **Connect Chatbot** | `POST /api/chatbots/:id/chat` | a chatbot selected in the picker |
+| **Care Assistant** | `POST /api/mastra/chat` | `MASTRA_BASE_URL` and a running Mastra server |
 | **Your own LLM**    | `POST /api/chat`              | `LLM_API_KEY` set in `.env`      |
 
 The own-LLM option stays disabled until `GET /api/config` reports `chat: true`, with the reason shown inline — the server advertises whether the key is present, never the key itself.
@@ -251,3 +252,10 @@ Not yet supported: `PresentationTarget` currently only accepts an explicit `avat
 `voiceId?` combination (see `@perxona/presenter-types`). Resolving a target directly from a chatbot
 ID is a possible future addition, not the current contract — this demo resolves `avatarId` /
 `sceneId` itself (see `app.js`) and passes those to `initializeWithConnectKey()`.
+
+## Mastra setup
+
+Follow the [Express Mastra setup](../../../README.md#mastra-assistant-in-studio).
+Mastra receives user/assistant history in `{ role, content }` format and keeps its own
+agent instructions. Express returns its completed reply as `{ reply_text }`; Studio uses
+the same presenter playback and interruption controls as the other sources.

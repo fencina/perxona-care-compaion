@@ -11,8 +11,8 @@ dependencies, its own docs, no shared build step or code between samples.
   [`express/README.md`](express/README.md) for setup and usage, and
   [`express/AGENTS.md`](express/AGENTS.md) for its architecture and conventions.
 
-- [`mastra/`](mastra/) — a standalone TypeScript AI agent with Mastra Studio, ready for a future
-  Perxona presenter integration. See [`mastra/README.md`](mastra/README.md) for setup.
+- [`mastra/`](mastra/) — a standalone TypeScript AI agent with Mastra Studio, connected to Express Studio through its optional
+  Mastra model source. See [`mastra/README.md`](mastra/README.md) for setup.
 
 ## Working In This Directory
 
