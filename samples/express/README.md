@@ -220,7 +220,7 @@ Then open `.env` and fill in the values:
 | `PRESENTER_URL`                   | —        | URL of the Perxona presenter engine on the CDN. **Region-specific, like `PERXONA_API_BASE_URL`** — keep the two regions matched. Omit it for the region-neutral production engine.    |
 | `DEMO_FIXED_AVATAR_ID`            | —        | Pins the avatar Embed uses, reported as `fixedTarget` on `GET /api/config`. Set together with `DEMO_FIXED_SCENE_ID`. Leave both blank and the server picks the first in your catalog. |
 | `DEMO_FIXED_SCENE_ID`             | —        | Pins the scene Embed uses. Takes effect only alongside `DEMO_FIXED_AVATAR_ID`.                                                                                                        |
-| `DEMO_FIXED_VOICE_ID`             | —        | Pins the voice. Blank alongside a pinned avatar/scene selects BYO-TTS (`presentWithAudio()`); the auto-pick always includes a voice.                                                  |
+| `DEMO_FIXED_VOICE_ID`             | —        | Pins the voice, including with an auto-selected avatar/scene. Blank alongside a pinned avatar/scene selects BYO-TTS (`presentWithAudio()`); the auto-pick always includes a voice.                                                  |
 | `DEMO_FIXED_CHATBOT_ID`           | —        | Pins the chatbot Embed converses with, reported as `chatbotId` on `GET /api/config`. Leave blank and the server picks the first one that is not disabled or app-managed.              |
 | `LLM_API_KEY`                     | —        | API key for the selected provider. Leave blank and Studio's own-LLM source stays disabled.                                                                                            |
 | `LLM_PROVIDER`                    | —        | `openai` (default) for Chat Completions, or `anthropic` for Claude Messages API.                                                                                                      |
@@ -564,13 +564,15 @@ Run `npm run dev` in `samples/mastra` after following that sample's setup instru
 In the Express `.env`, set `MASTRA_BASE_URL=http://localhost:4111` (the server origin,
 without `/api`), then restart Express. Open `/demos/studio/`, choose **Mastra Assistant**,
 select an avatar, scene and voice, and click **Launch** to enable spoken replies.
+Embed (`/demos/embed/`) also uses `assistant-agent` automatically whenever
+`MASTRA_BASE_URL` is set; no Connect chatbot is required.
 Send a message: Express forwards the most recent 20 conversation turns to Mastra's
 `assistant-agent`; the returned text goes to `presenter.present()` with the existing
 thinking, speech and Stop controls. Text chat also works before launching the presenter.
 
 | Variable | Purpose |
 | --- | --- |
-| `MASTRA_BASE_URL` | Optional Mastra server origin; enables Studio's Mastra source. Provider keys belong in Mastra's `.env`. |
+| `MASTRA_BASE_URL` | Optional Mastra server origin; enables Studio's Mastra source and makes Mastra the Embed assistant. Provider keys belong in Mastra's `.env`. |
 
 `POST /api/mastra/chat` accepts `{ messages: [{ role, content }] }` and returns
 `{ reply_text }`. It returns 501 when unconfigured, 400 for invalid or oversized history,

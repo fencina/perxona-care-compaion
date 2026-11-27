@@ -9,9 +9,13 @@ its setup to visitors, so this one doesn't either. Everything the widget needs
 arrives resolved from `GET /api/config`.
 
 Open <http://localhost:8083/demos/embed/>. Live credentials are required, and
-the account needs at least one chatbot — mock mode can supply neither.
+configure Mastra or create at least one Connect chatbot. Mock mode cannot drive the presenter.
 
-**A new Connect organization has no chatbots**, so on a first run start with
+With `MASTRA_BASE_URL=http://localhost:4111` in Express’s `.env`, Embed uses
+Mastra’s `assistant-agent` automatically, without a Connect chatbot. Start the
+Mastra sample separately and restart Express after changing its environment.
+
+**A new Connect organization has no chatbots**. When Mastra is not configured, start with
 the [Studio demo](../studio/): it opens its create form prefilled, and pressing
 Save is enough. Come straight back — the next page load picks it up, no restart
 needed. The sample's landing page says the same thing while it applies.
@@ -32,6 +36,8 @@ accept the selection and then reject every message — so this runs on a fresh
 clone with nothing configured.
 Set them to pin your own, which is what a real integration does — that is the
 shape your app's config would take once you have made those choices.
+
+A voice may be pinned independently of the avatar/scene pair.
 
 Two details worth knowing:
 
@@ -80,16 +86,18 @@ await loadPresenterEngine(config.presenterUrl);
 const { connect_key } = await request("/api/connect-key");
 await presenter.initializeWithConnectKey(connect_key, config.fixedTarget);
 
-// Then, per message. config.chatbotId is null on an account with no chatbot
+// Without Mastra, config.chatbotId is null on an account with no chatbot
 // Embed can use (disabled and app-managed ones are skipped),
 // which is why start() refuses to bring the widget up at all in that case —
 // there is nothing to converse with, so the stage shows the fixed
 // "not available" sentence instead of the chat.
 await presenter.resumeAudioPlayback(); // once, on the first send
-const { reply_text } = await request(`/api/chatbots/${config.chatbotId}/chat`, {
-  method: "POST",
-  body: { messages: toConnectMessages(history) },
-});
+const { reply_text } = await request(
+  config.mastra ? "/api/mastra/chat" : `/api/chatbots/${config.chatbotId}/chat`,
+  { messages: config.mastra
+    ? history.map(({ role, text }) => ({ role, content: text }))
+    : toConnectMessages(history) },
+);
 await presenter.present(reply_text);
 ```
 

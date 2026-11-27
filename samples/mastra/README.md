@@ -60,7 +60,10 @@ Set `MASTRA_BASE_URL=http://localhost:4111` in Express's `.env` and choose
 **Mastra Assistant** in Express Studio. Express sends conversation history to
 `POST /api/agents/assistant-agent/generate`; Studio passes the completed reply to
 `presenter.present(text)`. Launch the presenter with an avatar, scene and voice
-first to hear replies. Each sample keeps its own dependencies and credentials.
+first to hear replies. Embed also uses this agent automatically when
+`MASTRA_BASE_URL` is set. Open `/demos/embed/` and send a message to hear
+its reply; no Connect chatbot is required. Select its voice with Express’s
+`DEMO_FIXED_VOICE_ID`. Each sample keeps its own dependencies and credentials.
 
 Run this starter locally. Add authentication and usage limits before exposing an agent that
 spends your model provider quota to other users.

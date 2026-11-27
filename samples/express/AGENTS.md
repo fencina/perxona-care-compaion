@@ -234,6 +234,10 @@ notice in [`README.md`](README.md#usage-and-subscription).
 
 ### Mastra source
 
+Embed uses `assistant-agent` automatically when `MASTRA_BASE_URL` is set, without
+resolving or requiring a Connect chatbot. `DEMO_FIXED_VOICE_ID` can independently
+pin a voice while avatar and scene are auto-selected.
+
 Studio also offers **Care Assistant** when `/api/config` reports `mastra: true`.
 Set `MASTRA_BASE_URL` to the separate Mastra server origin to enable it.
 `POST /api/mastra/chat` validates bounded user/assistant history, calls

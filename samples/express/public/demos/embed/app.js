@@ -114,13 +114,14 @@ presenter.addEventListener("PRESENTER_STATUS", (/** @type {any} */ event) => {
   if (event.detail?.status !== "Ready") return;
   document.getElementById("stage-loading")?.remove();
   chatPanel.hidden = false;
-  appendMessage("assistant", GREETING); // written, not spoken — no gesture yet
+  appendMessage("assistant", config?.mastra
+    ? "Hi! I’m your care assistant. How can I help you today?" : GREETING); // written, not spoken — no gesture yet
 });
 
 chatForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const text = chatInput.value.trim();
-  if (!text || !config?.chatbotId) return;
+  if (!text || (!config?.mastra && !config?.chatbotId)) return;
 
   chatInput.value = "";
   appendMessage("user", text);
@@ -137,9 +138,12 @@ chatForm.addEventListener("submit", async (event) => {
       audioUnlocked = true;
     }
 
+    const turns = history.slice(-MAX_HISTORY_TURNS);
     const { reply_text: reply, status } = await request(
-      `/api/chatbots/${config.chatbotId}/chat`,
-      { messages: toConnectMessages(history.slice(-MAX_HISTORY_TURNS)) },
+      config.mastra ? "/api/mastra/chat" : `/api/chatbots/${config.chatbotId}/chat`,
+      { messages: config.mastra
+        ? turns.map(({ role, text }) => ({ role, content: text }))
+        : toConnectMessages(turns) },
     );
     if (!reply) throw new Error(`chatbot returned status "${status}"`);
 
@@ -188,10 +192,11 @@ async function start() {
     (cfg.mock && "mock mode cannot drive the presenter") ||
     (!cfg.fixedTarget &&
       "no presenter target — see the server's startup log") ||
-    (!cfg.chatbotId &&
+    (!cfg.mastra && !cfg.chatbotId &&
       "no usable chatbot (disabled/app-managed ones are skipped). Create " +
         "one in the Studio demo and reload — or set DEMO_FIXED_CHATBOT_ID");
   if (blocker) throw new Error(blocker);
+  config = cfg;
   await loadPresenterEngine(cfg.presenterUrl);
   const { connect_key: connectKey } = await request("/api/connect-key");
   await presenter.initializeWithConnectKey(connectKey, cfg.fixedTarget);

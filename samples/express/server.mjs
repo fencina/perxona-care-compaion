@@ -50,8 +50,7 @@ const PRESENTER_TARGET = {
 const FIXED_CHATBOT_ID = process.env.DEMO_FIXED_CHATBOT_ID;
 const hasConfiguredPresenterTarget = Boolean(
   PRESENTER_TARGET.avatarId ||
-    PRESENTER_TARGET.sceneId ||
-    PRESENTER_TARGET.voiceId,
+    PRESENTER_TARGET.sceneId,
 );
 const hasCompletePresenterTarget = Boolean(
   PRESENTER_TARGET.avatarId && PRESENTER_TARGET.sceneId,
@@ -81,8 +80,8 @@ if (hasConfiguredPresenterTarget && !hasCompletePresenterTarget) {
     (name) => !process.env[name],
   );
   console.warn(
-    `WARNING: ${missing.join(" and ")} not set, so the DEMO_FIXED_* values are ignored.\n` +
-      "Set DEMO_FIXED_AVATAR_ID and DEMO_FIXED_SCENE_ID together to pin a target, or clear every DEMO_FIXED_* value to let the server pick the first avatar and scene in your catalog. DEMO_FIXED_VOICE_ID is optional — blank selects BYO-TTS.",
+    `WARNING: ${missing.join(" and ")} not set, so the avatar/scene pair is ignored.\n` +
+      "Set DEMO_FIXED_AVATAR_ID and DEMO_FIXED_SCENE_ID together to pin a target, or clear every DEMO_FIXED_* value to let the server pick the first avatar and scene in your catalog. DEMO_FIXED_VOICE_ID can also pin a voice with an auto-selected avatar/scene. Blank with a pinned pair selects BYO-TTS.",
   );
 }
 
@@ -441,12 +440,12 @@ async function resolveEmbedConfig() {
   embedConfigPromise ??= (async () => {
     const [target, chatbotId] = await Promise.all([
       resolveTarget(),
-      resolveChatbotId(),
+      MASTRA_BASE_URL ? Promise.resolve(null) : resolveChatbotId(),
     ]);
     // Cache only a complete success: the resolvers cannot tell a missing
     // credential from a one-off upstream failure, and a chatbot created later
     // must be picked up without a restart.
-    if (!target || !chatbotId) embedConfigPromise = null;
+    if (!target || (!MASTRA_BASE_URL && !chatbotId)) embedConfigPromise = null;
     return { target, chatbotId };
   })();
   return embedConfigPromise;
@@ -475,7 +474,7 @@ async function resolveTarget() {
     const sceneId = scenes?.items?.[0]?.id;
     // Auto-pick includes a voice; a pinned target does not. present() fails
     // without one, but a blank DEMO_FIXED_VOICE_ID means BYO-TTS on purpose.
-    const voiceId = voices?.items?.[0]?.id;
+    const voiceId = PRESENTER_TARGET.voiceId || voices?.items?.[0]?.id;
     if (!avatarId || !sceneId) return null;
     if (!voiceId) {
       console.warn(
