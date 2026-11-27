@@ -227,6 +227,7 @@ store), brand hosts and onboarding guides, and VTuber-style characters from your
 
 - [`samples/express/`](samples/express/): the Express starter. Studio, Embed and InterviewCoach demos, setup and API
   routes.
+- [`samples/mastra/`](samples/mastra/): a standalone Mastra AI agent and Studio.
 - [`tools/vrm-uploader/`](tools/vrm-uploader/): checks your own `.vrm` file and uploads it as an avatar.
 
 ## Vibe Coder Beginner Guide

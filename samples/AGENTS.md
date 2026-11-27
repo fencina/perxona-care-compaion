@@ -11,6 +11,9 @@ dependencies, its own docs, no shared build step or code between samples.
   [`express/README.md`](express/README.md) for setup and usage, and
   [`express/AGENTS.md`](express/AGENTS.md) for its architecture and conventions.
 
+- [`mastra/`](mastra/) — a standalone TypeScript AI agent with Mastra Studio, ready for a future
+  Perxona presenter integration. See [`mastra/README.md`](mastra/README.md) for setup.
+
 ## Working In This Directory
 
 - Pick the sample that matches your stack, then work only inside that sample's own directory —
