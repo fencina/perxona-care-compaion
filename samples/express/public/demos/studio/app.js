@@ -550,6 +550,9 @@ presenter.addEventListener("PRESENTER_STATUS", (/** @type {any} */ e) => {
     updateInitBtn();
   }
   if (status === "Ready") {
+    presenter.updateCameraAngle(
+      /** @type {import("@perxona/presenter-types").CameraAngle} */ ("fullbody"),
+    );
     presenterReady = true;
     isLaunching = false;
     stagePlaceholder.hidden = true;

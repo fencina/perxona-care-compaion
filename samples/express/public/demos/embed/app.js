@@ -112,6 +112,9 @@ function showStageError(reason) {
 presenter.addEventListener("PRESENTER_STATUS", (/** @type {any} */ event) => {
   if (event.detail?.status === "Failed") showStageError(event.detail.message);
   if (event.detail?.status !== "Ready") return;
+  presenter.updateCameraAngle(
+    /** @type {import("@perxona/presenter-types").CameraAngle} */ ("fullbody"),
+  );
   document.getElementById("stage-loading")?.remove();
   chatPanel.hidden = false;
   appendMessage("assistant", config?.mastra
