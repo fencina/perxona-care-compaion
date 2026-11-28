@@ -183,3 +183,14 @@ its reply; no Connect chatbot is required. Select its voice with Express’s
 
 Run this starter locally. Add authentication and usage limits before exposing an agent that
 spends your model provider quota to other users.
+
+## Vercel deployment
+
+The Vercel deployer is enabled when `VERCEL` is set. Configure
+`TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` for persistent conversation and pending
+event memory; local SQLite is refused on Vercel. Hosted deployments omit the
+local DuckDB observability store. Set a random `MASTRA_API_TOKEN` on both this
+agent and Express to require server-to-server authentication. Provider keys and
+notification settings belong only on the agent project. Set Express's
+`MASTRA_BASE_URL` to the deployed agent origin and `PUBLIC_EMBED_ONLY=true`.
+Use Vercel Firewall to limit public chat and speech requests.

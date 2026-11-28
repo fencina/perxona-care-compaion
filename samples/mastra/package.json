@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@mastra/core": "^1.86.0",
+    "@mastra/deployer-vercel": "^1.2.45",
     "@mastra/duckdb": "^1.19.2",
     "@mastra/libsql": "^1.32.0",
     "@mastra/memory": "^1.41.3",

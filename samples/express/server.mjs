@@ -541,6 +541,29 @@ async function resolveChatbotId() {
 const app = express();
 app.disable("x-powered-by");
 
+// Public Embed deployments must not expose the sample's administration API.
+if (process.env.PUBLIC_EMBED_ONLY === "true") {
+  app.use("/api", async (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    if (req.method === "GET" && ["/config", "/connect-key", "/health"].includes(req.path)) {
+      return next();
+    }
+    if (req.method === "POST") {
+      if (["/mastra/chat", "/speech-to-text/token"].includes(req.path)) return next();
+      const match = req.path.match(/^\/chatbots\/([^/]+)\/chat\/?$/);
+      if (match) {
+        try {
+          const { chatbotId } = await resolveEmbedConfig();
+          if (match[1] === chatbotId) return next();
+        } catch {
+          return res.status(503).json({ error: "Assistant unavailable" });
+        }
+      }
+    }
+    return res.status(404).json({ error: "Not found" });
+  });
+}
+
 // ── Static frontend ────────────────────────────────────────────────────────
 
 // Disable ETags in dev so a plain browser refresh always fetches the latest
@@ -1148,7 +1171,12 @@ app.post("/api/mastra/chat", async (req, res) => {
   try {
     const upstream = await fetch(`${MASTRA_BASE_URL}/api/agents/assistant-agent/generate`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(process.env.MASTRA_API_TOKEN
+          ? { Authorization: `Bearer ${process.env.MASTRA_API_TOKEN}` }
+          : {}),
+      },
       body: JSON.stringify({
         // Mastra loads persisted history; replaying the browser transcript duplicates turns.
         messages: messages.slice(-1),

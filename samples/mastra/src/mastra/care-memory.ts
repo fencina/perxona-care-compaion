@@ -4,11 +4,17 @@ import { LibSQLStore } from '@mastra/libsql';
 import { Memory } from '@mastra/memory';
 import { z } from 'zod';
 
-mkdirSync(resolve('care-data'), { recursive: true });
+if (process.env.VERCEL && !process.env.TURSO_DATABASE_URL) {
+  throw new Error('TURSO_DATABASE_URL is required on Vercel for persistent conversation memory');
+}
+if (!process.env.TURSO_DATABASE_URL) {
+  mkdirSync(resolve('care-data'), { recursive: true });
+}
 
 export const careStorage = new LibSQLStore({
   id: 'care-storage',
-  url: `file:${resolve('care-data/tina.db')}`,
+  url: process.env.TURSO_DATABASE_URL ?? `file:${resolve('care-data/tina.db')}`,
+  authToken: process.env.TURSO_AUTH_TOKEN,
 });
 
 // Pending-event state belongs to the processor, not to the spoken conversation.

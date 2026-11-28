@@ -1,5 +1,11 @@
 # Perxona Connect Kit
 
+For a public Embed deployment, set `PUBLIC_EMBED_ONLY=true` to disable the
+sample's administration and own-LLM APIs. Embed can only chat with its configured
+chatbot. Chat and speech still spend provider quota; configure usage limits in
+Vercel Firewall. Set `MASTRA_API_TOKEN` to the hosted agent's shared server-only
+token when using `MASTRA_BASE_URL`. Keep `.env` files out of deployments and Git.
+
 A minimal, self-contained sample that integrates the **Perxona Connect API** (Presentation Service) and the `<sv-presenter>`
 avatar Web Component (Presenter SDK). Pick an avatar, scene, and voice, and make the avatar speak — then use it as the
 starting point for your own project.
