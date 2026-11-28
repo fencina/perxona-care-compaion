@@ -566,7 +566,7 @@ without `/api`), then restart Express. Open `/demos/studio/`, choose **Mastra As
 select an avatar, scene and voice, and click **Launch** to enable spoken replies.
 Embed (`/demos/embed/`) also uses `assistant-agent` automatically whenever
 `MASTRA_BASE_URL` is set; no Connect chatbot is required.
-Send a message: Express forwards the most recent 20 conversation turns to Mastra's
+Send a message: Express forwards the newest user message and a stable thread ID to Mastra's
 `assistant-agent`; the returned text goes to `presenter.present()` with the existing
 thinking, speech and Stop controls. Text chat also works before launching the presenter.
 
@@ -574,8 +574,13 @@ thinking, speech and Stop controls. Text chat also works before launching the pr
 | --- | --- |
 | `MASTRA_BASE_URL` | Optional Mastra server origin; enables Studio's Mastra source and makes Mastra the Embed assistant. Provider keys belong in Mastra's `.env`. |
 
-`POST /api/mastra/chat` accepts `{ messages: [{ role, content }] }` and returns
-`{ reply_text }`. It returns 501 when unconfigured, 400 for invalid or oversized history,
+`POST /api/mastra/chat` accepts `{ messages: [{ role, content }], threadId }` and returns
+`{ reply_text, threadId }`. Reuse `threadId` across requests; if omitted, a new thread is created
+and returned. Express forwards only the newest message with Mastra's `memory.thread` and
+`memory.resource` set to that thread ID. Mastra loads its own persisted history, avoiding
+repeated transcripts. Studio and Embed create a thread ID per page conversation; reloading
+the page or clearing Studio's conversation starts a new thread. Other model sources keep
+their existing history handling; switching into Mastra uses its separate persisted thread. It returns 501 when unconfigured, 400 for invalid or oversized history,
 and 502 when Mastra fails or provides no reply text. Requests time out after 120 seconds.
 Like the other chat routes, it has no authentication and spends provider quota; run locally.
 The samples keep separate dependencies and configuration and communicate over HTTP.

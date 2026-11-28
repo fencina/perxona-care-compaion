@@ -22,6 +22,7 @@ const chatPanel = document.getElementById("chat");
 // Serialized at the call site: the Connect chat API takes `parts`, not `content`.
 /** @type {{role: "user"|"assistant", text: string}[]} */
 const history = [];
+const mastraThreadId = crypto.randomUUID();
 const MAX_HISTORY_TURNS = 20; // 10 user + 10 assistant
 const GREETING = "Hi! Ask me anything about XRSPACE.";
 const FAILURE_REPLY = "Sorry — I couldn't reach the assistant just then.";
@@ -97,6 +98,14 @@ async function loadPresenterEngine(url) {
     });
     document.head.append(script);
   });
+  // The published entry registers the element asynchronously after script.onload.
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Presenter component registration timed out")), 15000);
+    customElements.whenDefined("sv-presenter").then(() => {
+      clearTimeout(timer);
+      resolve(undefined);
+    }, reject);
+  });
 }
 
 function showStageError(reason) {
@@ -144,7 +153,8 @@ chatForm.addEventListener("submit", async (event) => {
     const turns = history.slice(-MAX_HISTORY_TURNS);
     const { reply_text: reply, status } = await request(
       config.mastra ? "/api/mastra/chat" : `/api/chatbots/${config.chatbotId}/chat`,
-      { messages: config.mastra
+      { ...(config.mastra ? { threadId: mastraThreadId } : {}),
+        messages: config.mastra
         ? turns.map(({ role, text }) => ({ role, content: text }))
         : toConnectMessages(turns) },
     );

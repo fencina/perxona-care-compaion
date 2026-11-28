@@ -1,4 +1,5 @@
 import express from "express";
+import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 // ── Config ──────────────────────────────────────────────────
@@ -1115,11 +1116,20 @@ app.post("/api/mastra/chat", async (req, res) => {
     res.status(400).json({ error: invalid });
     return;
   }
+  const threadId = req.body?.threadId ?? randomUUID();
+  if (typeof threadId !== "string" || !threadId.trim()) {
+    res.status(400).json({ error: "Expected a non-empty threadId." });
+    return;
+  }
   try {
     const upstream = await fetch(`${MASTRA_BASE_URL}/api/agents/assistant-agent/generate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages }),
+      body: JSON.stringify({
+        // Mastra loads persisted history; replaying the browser transcript duplicates turns.
+        messages: messages.slice(-1),
+        memory: { thread: threadId, resource: threadId },
+      }),
       signal: AbortSignal.timeout(120_000),
     });
     if (!upstream.ok) throw new Error(`Mastra returned HTTP ${upstream.status}`);
@@ -1127,7 +1137,7 @@ app.post("/api/mastra/chat", async (req, res) => {
     if (typeof payload.text !== "string" || !payload.text.trim()) {
       throw new Error("Mastra returned no reply text");
     }
-    res.json({ reply_text: payload.text });
+    res.json({ reply_text: payload.text, threadId });
   } catch (err) {
     console.error(`POST /api/mastra/chat: ${err.message}`);
     res.status(502).json({ error: "Mastra could not answer. Check the Mastra server and its provider configuration." });

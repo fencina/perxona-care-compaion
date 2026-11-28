@@ -241,6 +241,10 @@ pin a voice while avatar and scene are auto-selected.
 Studio also offers **Care Assistant** when `/api/config` reports `mastra: true`.
 Set `MASTRA_BASE_URL` to the separate Mastra server origin to enable it.
 `POST /api/mastra/chat` validates bounded user/assistant history, calls
-`/api/agents/assistant-agent/generate`, and returns `{ reply_text }` from Mastra's `text`.
+`/api/agents/assistant-agent/generate`, and returns `{ reply_text, threadId }` from Mastra's `text`.
+The browser supplies a stable `threadId` per page conversation. Express forwards only the
+newest message with `memory: { thread: threadId, resource: threadId }`; Mastra loads its own
+persisted history and pending-event working memory. If omitted, a new thread ID is returned
+for callers to reuse. Page reloads and Studio conversation resets start fresh threads.
 No own-LLM system prompt is sent: the agent owns its instructions. Provider credentials
 stay in the Mastra sample. Replies use Studio's existing presenter lifecycle.

@@ -256,6 +256,9 @@ ID is a possible future addition, not the current contract — this demo resolve
 ## Mastra setup
 
 Follow the [Express Mastra setup](../../../README.md#mastra-assistant-in-studio).
-Mastra receives user/assistant history in `{ role, content }` format and keeps its own
-agent instructions. Express returns its completed reply as `{ reply_text }`; Studio uses
+Studio sends a stable `threadId` alongside its bounded history. Express forwards only the
+newest message and Mastra loads its own persisted conversation and pending care event.
+Reloading the page or resetting the conversation starts a new thread. Switching into Mastra
+uses that thread's separate history rather than importing another source's transcript.
+Express returns its completed reply as `{ reply_text, threadId }`; Studio uses
 the same presenter playback and interruption controls as the other sources.

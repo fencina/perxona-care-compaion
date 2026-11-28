@@ -14,6 +14,9 @@ configure Mastra or create at least one Connect chatbot. Mock mode cannot drive 
 With `MASTRA_BASE_URL=http://localhost:4111` in Express’s `.env`, Embed uses
 Mastra’s `assistant-agent` automatically, without a Connect chatbot. Start the
 Mastra sample separately and restart Express after changing its environment.
+Embed creates a thread ID per page conversation. Express forwards the newest message;
+Mastra loads persisted history and pending care events for that thread. Reloading the page
+starts a fresh thread.
 
 **A new Connect organization has no chatbots**. When Mastra is not configured, start with
 the [Studio demo](../studio/): it opens its create form prefilled, and pressing
@@ -82,7 +85,7 @@ presenter.addEventListener("PRESENTER_STATUS", (event) => {
 });
 
 const config = await request("/api/config");
-await loadPresenterEngine(config.presenterUrl);
+await loadPresenterEngine(config.presenterUrl); // waits for sv-presenter registration too
 const { connect_key } = await request("/api/connect-key");
 await presenter.initializeWithConnectKey(connect_key, config.fixedTarget);
 
@@ -91,10 +94,12 @@ await presenter.initializeWithConnectKey(connect_key, config.fixedTarget);
 // which is why start() refuses to bring the widget up at all in that case —
 // there is nothing to converse with, so the stage shows the fixed
 // "not available" sentence instead of the chat.
+const mastraThreadId = crypto.randomUUID(); // once per page conversation
 await presenter.resumeAudioPlayback(); // once, on the first send
 const { reply_text } = await request(
   config.mastra ? "/api/mastra/chat" : `/api/chatbots/${config.chatbotId}/chat`,
-  { messages: config.mastra
+  { ...(config.mastra ? { threadId: mastraThreadId } : {}),
+    messages: config.mastra
     ? history.map(({ role, text }) => ({ role, content: text }))
     : toConnectMessages(history) },
 );
@@ -113,6 +118,10 @@ written rather than spoken for the reason in the next section: nothing can be
 spoken before you have said something first.
 
 ## Why the order matters
+
+The SDK entry registers `sv-presenter` asynchronously. The loader waits for both the
+module script and `customElements.whenDefined("sv-presenter")` before initialization.
+A script load event alone does not mean the component methods are available.
 
 Every handler is attached **before** the first `await`. `PRESENTER_STATUS` is
 the only way to learn the presenter is ready, or that its stage failed —

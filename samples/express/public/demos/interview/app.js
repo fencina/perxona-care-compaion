@@ -186,6 +186,14 @@ async function loadPresenterEngine(url) {
     });
     document.head.append(script);
   });
+  // The published entry registers the element asynchronously after script.onload.
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Presenter component registration timed out")), 15000);
+    customElements.whenDefined("sv-presenter").then(() => {
+      clearTimeout(timer);
+      resolve(undefined);
+    }, reject);
+  });
 }
 
 /** Find or create the JSON-answering chatbot. One per account; reused across sessions. */

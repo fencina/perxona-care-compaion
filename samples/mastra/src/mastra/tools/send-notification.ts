@@ -1,4 +1,4 @@
-import { createTool } from '@mastra/core/tools';
+import type { Urgency } from '../classify-care-event.ts';
 import { z } from 'zod';
 
 const topic = z.string().trim().regex(/^[A-Za-z0-9_-]{1,64}$/,
@@ -14,36 +14,28 @@ if (!['http:', 'https:'].includes(baseUrl.protocol) || baseUrl.username || baseU
 
 export const notificationRecipient = process.env.NTFY_RECIPIENT_NAME?.trim() || 'Demo contact';
 
-// Keep the destination server-configured; the model supplies only the message.
-export const sendNotificationTool = createTool({
-  id: 'send_notification',
-  description: 'Send an immediate notification to the single configured demo contact. Use only with the user’s consent. Success means ntfy accepted the publication, not that anyone received or read it.',
-  inputSchema: z.object({
-    message: z.string().trim().min(1).max(1000).describe('The short message the user wants to share.'),
-  }),
-  outputSchema: z.discriminatedUnion('success', [
-    z.object({ success: z.literal(true), publicationId: z.string() }),
-    z.object({ success: z.literal(false), error: z.string() }),
-  ]),
-  execute: async ({ message }) => {
-    try {
-      const response = await fetch(baseUrl.href.replace(/\/$/, ''), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ topic, title: 'Care Companion', message, priority: 3 }),
-        signal: AbortSignal.timeout(8000),
-        redirect: 'error',
-      });
-      if (!response.ok) {
-        return { success: false as const, error: `ntfy rejected the notification (HTTP ${response.status}).` };
-      }
-      const result = await response.json();
-      if (result.event !== 'message' || typeof result.id !== 'string' || !result.id) {
-        return { success: false as const, error: 'ntfy returned an unexpected response. Publication could not be confirmed; do not resend automatically.' };
-      }
-      return { success: true as const, publicationId: result.id };
-    } catch {
-      return { success: false as const, error: 'Could not confirm publication due to a network error or timeout. The message may have been published; do not resend automatically.' };
+const priorities: Record<Urgency, number> = { NONE: 2, LOW: 2, MEDIUM: 3, HIGH: 4, CRITICAL: 5 };
+
+// The per-turn notification processor is the only caller; the companion has no send tool.
+export async function sendNotification(message: string, urgency: Urgency) {
+  try {
+    const response = await fetch(baseUrl.href.replace(/\/$/, ''), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic, message, priority: priorities[urgency] }),
+      signal: AbortSignal.timeout(8000),
+      redirect: 'error',
+    });
+    if (!response.ok) {
+      return { success: false as const, error: `ntfy rejected the notification (HTTP ${response.status}).` };
     }
-  },
-});
+    const result = await response.json();
+    if (result.event !== 'message' || typeof result.id !== 'string' || !result.id) {
+      return { success: false as const, error: 'ntfy returned an unexpected response. Publication could not be confirmed; do not resend automatically.' };
+    }
+    return { success: true as const, publicationId: result.id };
+  } catch {
+    return { success: false as const, error: 'Could not confirm publication due to a network error or timeout. The message may have been published; do not resend automatically.' };
+  }
+
+}

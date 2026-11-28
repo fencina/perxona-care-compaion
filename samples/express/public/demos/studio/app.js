@@ -39,6 +39,14 @@ async function loadPresenterEngine(presenterUrl) {
       reject(new Error(`Failed to load presenter engine from ${presenterUrl}`));
     document.head.append(script);
   });
+  // The published entry registers the element asynchronously after script.onload.
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Presenter component registration timed out")), 15000);
+    customElements.whenDefined("sv-presenter").then(() => {
+      clearTimeout(timer);
+      resolve(undefined);
+    }, reject);
+  });
 }
 
 const appConfig = await request("/api/config");
@@ -266,6 +274,7 @@ const presenter = document.querySelector("sv-presenter");
  * @type {{ role: "user"|"assistant", text: string }[]}
  */
 let chatHistory = [];
+let mastraThreadId = crypto.randomUUID();
 
 /**
  * Which model answers. `"connect"` posts to the selected Connect chatbot;
@@ -784,6 +793,7 @@ async function selectChatbot(id) {
     stopKnowledgePolling();
     activeBotId = newId;
     chatHistory = [];
+    mastraThreadId = crypto.randomUUID();
     chatLog.replaceChildren();
     // Clear immediately so the indicator never shows a stale bot's status
     // while the fetch below (if any) is still in flight.
@@ -1054,6 +1064,7 @@ botDeleteBtn.addEventListener("click", async () => {
     activeBotId = null;
     renderKnowledgeBadges(null);
     chatHistory = [];
+    mastraThreadId = crypto.randomUUID();
     chatLog.replaceChildren();
     await loadChatbots();
     setBotStatus("Chatbot deleted.");
@@ -1210,7 +1221,7 @@ chatForm.addEventListener("submit", async (e) => {
     } else if (source === "mastra") {
       const res = await request(route, {
         method: "POST",
-        body: { messages: toOpenAiMessages(windowed) },
+        body: { messages: toOpenAiMessages(windowed), threadId: mastraThreadId },
       });
       reply = res.reply_text;
     } else {
