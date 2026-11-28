@@ -113,4 +113,18 @@ Open **[Tina at localhost:8083/demos/embed/](http://localhost:8083/demos/embed/)
 
 If something fails, check both terminal logs and the browser console. Confirm that both services are running, your keys have quota, and the ntfy topic matches exactly. Voice input requires localhost or HTTPS and microphone permission. Stop each service with **Ctrl+C**.
 
+## Try a conversation
+
+With Tina open and your ntfy tab subscribed, send these messages **one at a time**, waiting for each reply. Use **Send** or say them with **Talk**. This is a fictional demo; send the user lines without adding “pretend” or “for example,” since Tina ignores hypothetical care events. Tina's wording may vary.
+
+| You say | What to expect |
+| --- | --- |
+| “Hi Tina! I'd like some company.” | A warm reply inviting you to chat. |
+| “I enjoy gardening. What should we talk about?” | A short conversation about your interests. |
+| “Please notify Demo contact that I would like a call.” | **“Asked me to notify you”** appears in ntfy. Replace “Demo contact” with your configured `NTFY_RECIPIENT_NAME`. Tina continues the conversation without announcing the notification. |
+| “I just fell.” | Tina asks **“Are you hurt, and can you get up?”** No notification is sent yet while she clarifies. |
+| “I cannot get up.” | Jev classifies the concern as **HIGH** urgency, and **“Needs urgent help”** appears in ntfy. Tina responds with guidance to seek immediate human help. |
+
+Check the Mastra terminal's `[care-notification]` entries to see classifications and publication results. Reload Tina's page to start a fresh conversation before repeating the demo.
+
 *Tina is a prototype for companionship and care notifications. She does not diagnose conditions or dispatch emergency services; notifications do not confirm that someone has received or read them.*
