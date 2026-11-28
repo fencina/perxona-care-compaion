@@ -1,3 +1,5 @@
+import { createSpeechInput } from "./speech-input.js";
+
 /**
  * Perxona Connect Kit — Embed Demo
  *
@@ -34,6 +36,30 @@ const PRESENTER_UNAVAILABLE_REPLY =
 const toConnectMessages = (turns) =>
   turns.map(({ role, text }) => ({ role, parts: [{ type: "text", text }] }));
 let audioUnlocked = false;
+let busy = false;
+let speaking = false;
+/** @type {HTMLButtonElement} */
+const micBtn = document.querySelector("#mic-btn");
+const speechStatus = document.getElementById("speech-status");
+const speech = createSpeechInput({
+  button: micBtn,
+  status: speechStatus,
+  onTranscript(text) {
+    chatInput.value = text;
+    chatForm.requestSubmit();
+  },
+  onStart() {
+    // Unlock within the microphone click, before any network awaits.
+    if (!audioUnlocked) {
+      void presenter.resumeAudioPlayback?.().then(() => { audioUnlocked = true; })
+        .catch((err) => console.error(`Embed audio: ${err.message}`));
+    }
+  },
+});
+presenter.addEventListener("ALL_PERFORMANCE_FINISHED", () => {
+  speaking = false;
+  speech.setPaused(busy);
+});
 // Assigned by start(), which runs last — the chat can open before it resolves.
 let config = null;
 
@@ -109,6 +135,7 @@ async function loadPresenterEngine(url) {
 }
 
 function showStageError(reason) {
+  speech.stop();
   document.getElementById("stage-loading")?.remove();
   const stageError = document.getElementById("stage-error");
   stageError.textContent = PRESENTER_UNAVAILABLE_REPLY;
@@ -133,7 +160,10 @@ presenter.addEventListener("PRESENTER_STATUS", (/** @type {any} */ event) => {
 chatForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const text = chatInput.value.trim();
-  if (!text || (!config?.mastra && !config?.chatbotId)) return;
+  if (busy || !text || (!config?.mastra && !config?.chatbotId)) return;
+
+  speech.setPaused(true);
+  busy = true;
 
   chatInput.value = "";
   appendMessage("user", text);
@@ -164,12 +194,15 @@ chatForm.addEventListener("submit", async (event) => {
     history.push({ role: "assistant", text: reply });
     presenter.setThinking?.(false);
     // Resolves with { success: false, … } rather than rejecting.
+    speaking = true;
     const result = await presenter.present(reply);
+    if (!result?.success) speaking = false;
     if (!result?.success)
       console.error(
         `Embed: present() failed (${result?.code}): ${result?.message ?? ""}`,
       );
   } catch (err) {
+    speaking = false;
     // Drop the unanswered question, not the answer that may already be pushed.
     if (history.at(-1)?.role === "user") history.pop();
     presenter.setThinking?.(false);
@@ -191,6 +224,8 @@ chatForm.addEventListener("submit", async (event) => {
         : `Embed: ${err.message}`,
     );
   } finally {
+    busy = false;
+    speech.setPaused(speaking);
     sendBtn.disabled = false;
     chatInput.disabled = false;
     chatInput.focus();
@@ -210,6 +245,7 @@ async function start() {
         "one in the Studio demo and reload — or set DEMO_FIXED_CHATBOT_ID");
   if (blocker) throw new Error(blocker);
   config = cfg;
+  micBtn.hidden = !cfg.speechToText || !navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode;
   await loadPresenterEngine(cfg.presenterUrl);
   const { connect_key: connectKey } = await request("/api/connect-key");
   await presenter.initializeWithConnectKey(connectKey, cfg.fixedTarget);

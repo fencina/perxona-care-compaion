@@ -584,3 +584,24 @@ their existing history handling; switching into Mastra uses its separate persist
 and 502 when Mastra fails or provides no reply text. Requests time out after 120 seconds.
 Like the other chat routes, it has no authentication and spends provider quota; run locally.
 The samples keep separate dependencies and configuration and communicate over HTTP.
+
+## ElevenLabs speech input in Embed
+
+Set `ELEVENLABS_API_KEY` in Express's `.env` and restart the server to enable
+the **Talk** button in Embed. Use localhost or HTTPS and allow microphone access.
+Click Talk, speak, then pause: the final transcript is sent automatically to the
+same Mastra agent (or Connect chatbot) as typed messages. Partial transcripts appear
+live below the input. Talk keeps the microphone open across turns until you click
+Stop. While the agent thinks or speaks, audio streaming is replaced with silence;
+listening resumes automatically after the avatar finishes. Interrupting the avatar
+by voice is not supported. Connection setup times out after 60 seconds; provider
+errors or session limits stop listening and require Talk again. Text chat still
+works without ElevenLabs. Keeping the session open increases ElevenLabs usage.
+
+`POST /api/speech-to-text/token` creates a single-use ElevenLabs `realtime_scribe`
+token; the API key stays on the server. The browser streams mono PCM16 at 16 kHz
+directly to ElevenLabs using `scribe_v2_realtime` with voice activity detection
+and automatic language detection. No audio is stored by this sample.
+Like the sample's chat endpoints, the token endpoint has no authentication or
+rate limiting and can spend quota: add these before exposing the server publicly.
+Reference: https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime

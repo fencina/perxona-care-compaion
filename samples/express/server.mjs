@@ -646,6 +646,7 @@ app.get(
       mock: USE_MOCK,
       chat: Boolean(process.env.LLM_API_KEY),
       mastra: Boolean(MASTRA_BASE_URL),
+      speechToText: Boolean(process.env.ELEVENLABS_API_KEY),
       presenterUrl: PRESENTER_URL,
       fixedTarget: target,
       chatbotId,
@@ -654,6 +655,29 @@ app.get(
     });
   }),
 );
+
+// Only single-use credentials cross into the browser; audio streams directly to ElevenLabs.
+app.post("/api/speech-to-text/token", async (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (!process.env.ELEVENLABS_API_KEY) {
+    res.status(501).json({ error: "Speech input is not configured." });
+    return;
+  }
+  try {
+    const upstream = await fetch("https://api.elevenlabs.io/v1/single-use-token/realtime_scribe", {
+      method: "POST",
+      headers: { "xi-api-key": process.env.ELEVENLABS_API_KEY },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!upstream.ok) throw new Error(`ElevenLabs returned HTTP ${upstream.status}`);
+    const { token } = await upstream.json();
+    if (typeof token !== "string" || !token) throw new Error("Missing speech token");
+    res.json({ token });
+  } catch (err) {
+    console.error(`Speech token: ${err.message}`);
+    res.status(502).json({ error: "Speech input is temporarily unavailable." });
+  }
+});
 
 // GET /api/connect-key
 // Returns: { connect_key } — the PUBLISHABLE key the browser passes into

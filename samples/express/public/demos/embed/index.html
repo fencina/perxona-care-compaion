@@ -86,8 +86,10 @@
               placeholder="Ask me anything…"
               aria-label="Message"
             />
+            <button id="mic-btn" class="send-btn" type="button" aria-pressed="false" hidden>Talk</button>
             <button id="send-btn" class="send-btn" type="submit">Send</button>
           </form>
+          <p id="speech-status" role="status" aria-live="polite"></p>
         </div>
         <!-- Nothing else lives here. This page is a product site, and a
              product site does not explain its own configuration to visitors:
