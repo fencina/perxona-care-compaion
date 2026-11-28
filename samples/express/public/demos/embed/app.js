@@ -49,6 +49,9 @@ const speech = createSpeechInput({
     chatForm.requestSubmit();
   },
   onStart() {
+    // Restarting Talk also recovers a presentation whose finish event was lost.
+    if (speaking) interruptSpeaking();
+    speech.setPaused(busy);
     // Unlock within the microphone click, before any network awaits.
     if (!audioUnlocked) {
       void presenter.resumeAudioPlayback?.().then(() => { audioUnlocked = true; })
@@ -59,6 +62,18 @@ const speech = createSpeechInput({
 presenter.addEventListener("ALL_PERFORMANCE_FINISHED", () => {
   speaking = false;
   speech.setPaused(busy);
+});
+
+function interruptSpeaking() {
+  presenter.interruptPresentation?.();
+  speaking = false;
+  speech.setPaused(busy);
+}
+
+// Backgrounding interrupts playback without ALL_PERFORMANCE_FINISHED.
+// PERFORMANCE_END cannot release the mic: it also fires between speech clips.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && speaking) interruptSpeaking();
 });
 // Assigned by start(), which runs last — the chat can open before it resolves.
 let config = null;
@@ -160,7 +175,10 @@ presenter.addEventListener("PRESENTER_STATUS", (/** @type {any} */ event) => {
 chatForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const text = chatInput.value.trim();
-  if (busy || !text || (!config?.mastra && !config?.chatbotId)) return;
+  if (busy || !text || (!config?.mastra && !config?.chatbotId)) {
+    speech.setPaused(busy || speaking);
+    return;
+  }
 
   speech.setPaused(true);
   busy = true;
