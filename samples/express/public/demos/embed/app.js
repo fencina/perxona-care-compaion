@@ -53,11 +53,27 @@ const speech = createSpeechInput({
     if (speaking) interruptSpeaking();
     speech.setPaused(busy);
     // Unlock within the microphone click, before any network awaits.
-    if (!audioUnlocked) {
-      void presenter.resumeAudioPlayback?.().then(() => { audioUnlocked = true; })
-        .catch((err) => console.error(`Embed audio: ${err.message}`));
-    }
+    unlockAudio();
   },
+});
+
+function unlockAudio() {
+  if (audioUnlocked) return;
+  // A suspended AudioContext can leave resume() pending until another gesture.
+  // Start it within the gesture, but never make a text request wait for it.
+  try {
+    void presenter.resumeAudioPlayback?.().then(() => { audioUnlocked = true; })
+      .catch((err) => console.error(`Embed audio: ${err.message}`));
+  } catch (err) {
+    console.error(`Embed audio: ${err.message}`);
+  }
+}
+
+// Safari may not preserve audio activation through the form's submit event.
+// Unlock from the original click/key gesture, before implicit submission.
+sendBtn.addEventListener("click", unlockAudio);
+chatInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.isComposing) unlockAudio();
 });
 presenter.addEventListener("ALL_PERFORMANCE_FINISHED", () => {
   speaking = false;
@@ -180,6 +196,7 @@ chatForm.addEventListener("submit", async (event) => {
     return;
   }
 
+  unlockAudio();
   speech.setPaused(true);
   busy = true;
 
@@ -191,13 +208,6 @@ chatForm.addEventListener("submit", async (event) => {
   presenter.setThinking?.(true);
 
   try {
-    // present() returns AUDIO_CONTEXT_UNAVAILABLE until this has run, and
-    // autoplay policy allows it only from a user action — this submit is one.
-    if (!audioUnlocked) {
-      await presenter.resumeAudioPlayback?.();
-      audioUnlocked = true;
-    }
-
     const turns = history.slice(-MAX_HISTORY_TURNS);
     const { reply_text: reply, status } = await request(
       config.mastra ? "/api/mastra/chat" : `/api/chatbots/${config.chatbotId}/chat`,

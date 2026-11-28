@@ -95,7 +95,8 @@ await presenter.initializeWithConnectKey(connect_key, config.fixedTarget);
 // there is nothing to converse with, so the stage shows the fixed
 // "not available" sentence instead of the chat.
 const mastraThreadId = crypto.randomUUID(); // once per page conversation
-await presenter.resumeAudioPlayback(); // once, on the first send
+// Start within the send gesture; don't block the text request on audio readiness.
+void presenter.resumeAudioPlayback().catch(console.error);
 const { reply_text } = await request(
   config.mastra ? "/api/mastra/chat" : `/api/chatbots/${config.chatbotId}/chat`,
   { ...(config.mastra ? { threadId: mastraThreadId } : {}),
@@ -140,9 +141,16 @@ once, and the SDK never resumes the AudioContext on your behalf — browser
 autoplay policy means that only works from a real user gesture.
 
 A live site cannot have an "enable audio" button, and it does not need one:
-sending the first message _is_ a gesture. So the unlock happens in the submit
-handler, before the first `present()`. The first thing you say is what
+sending the first message _is_ a gesture. The unlock starts directly in the Send
+click or Enter key handler, with a submit-handler fallback, before the first
+`present()`. This preserves the original gesture for Safari's audio policy.
+The first thing you say is what
 authorises the first thing it says back.
+
+Audio initialization runs independently of the text request. A browser may leave
+the audio-resume promise pending until another gesture; waiting for it before
+sending the request would freeze the first text message. Audio failures are logged,
+and later Send or Talk gestures can retry the unlock.
 
 Two more things `present()` will not tell you loudly:
 
